@@ -31,11 +31,11 @@ describe('target', () => {
     expect(target(bench, hist(mix([60, 10], [100, 8], [100, 8], [100, 8])), 'lb')).toMatchObject({ kind: 'up', w: 105 });
     expect(target(bench, hist(sess(135, [6, 6]), sess(135, [7, 6])), 'lb')).toMatchObject({ kind: 'same', w: 135, reps: [8, 7, 5] });
   });
-  it('how it felt: heavy repeats, light climbs two, a weak day never sets back', () => {
+  it('how it felt: heavy repeats, light adds weight now, a weak day never sets back', () => {
     const felt = (x: Session, feel: 'heavy' | 'light') => ({ ...x, lifts: [{ ...x.lifts[0], feel }] });
     expect(target(bench, hist(felt(sess(135, [6, 6, 6]), 'heavy')), 'lb')).toMatchObject({ w: 135, reps: [6, 6, 6] });
     expect(target(bench, hist(felt(sess(135, [8, 8, 8]), 'heavy')), 'lb')).toMatchObject({ w: 135, reps: [8, 8, 8] });
-    expect(target(bench, hist(felt(sess(135, [6, 6, 6]), 'light')), 'lb')).toMatchObject({ w: 135, reps: [8, 8, 8] });
+    expect(target(bench, hist(felt(sess(135, [6, 6, 6]), 'light')), 'lb')).toMatchObject({ kind: 'up', w: 140, reps: [5, 5, 5] });
     const weak = { ...sess(125, [5, 5, 4]), feel: 'weak' as const };
     expect(target(bench, hist(sess(135, [7, 6, 6]), weak), 'lb')).toMatchObject({ w: 135, reps: [8, 7, 7] });
   });
@@ -44,6 +44,17 @@ describe('target', () => {
     expect(adjust(t, bench, 'lb', 'amped')).toMatchObject({ w: 135, reps: [8, 8, 7] });
     expect(adjust(t, bench, 'lb', 'weak')).toMatchObject({ w: 135, reps: [6, 6, 5] });
     expect(adjust({ ...t, reps: [5, 5, 5] }, bench, 'lb', 'weak')).toMatchObject({ w: 125, reps: [5, 5, 5] });
+  });
+  it('5×5 only moves weight; feel steers the jump', () => {
+    const five = { lift: 'bench', sets: 5, reps: [5, 5] as [number, number] };
+    const s5 = (w: number, reps: number[], feel?: 'heavy' | 'light') => ({ ...sess(w, reps, [5, 5]), lifts: [{ lift: 'bench', reps: [5, 5] as [number, number], sets: reps.map((r) => ({ w, r })), feel }] });
+    expect(target(five, hist(s5(185, [5, 5, 5, 5, 5])), 'lb')).toMatchObject({ kind: 'up', w: 190, reps: [5, 5, 5, 5, 5] });
+    expect(target(five, hist(s5(185, [5, 5, 5, 5, 5], 'light')), 'lb')).toMatchObject({ w: 195 });
+    expect(target(five, hist(s5(185, [5, 5, 5, 4, 3])), 'lb')).toMatchObject({ kind: 'same', w: 185, reps: [5, 5, 5, 5, 5] });
+    const held = target(five, hist(s5(185, [5, 5, 5, 5, 5], 'heavy')), 'lb');
+    expect(held).toMatchObject({ w: 185, held: true });
+    expect(adjust(held, five, 'lb', 'amped')).toMatchObject({ kind: 'up', w: 190 });
+    expect(adjust(target(five, hist(s5(185, [5, 5, 5, 5, 5])), 'lb'), five, 'lb', 'weak')).toMatchObject({ w: 185 });
   });
   it('guesses a new lift from a related one', () => {
     const t = target({ ...bench, lift: 'chest-press' }, hist(sess(190, [8, 8, 8])), 'lb');

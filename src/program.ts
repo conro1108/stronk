@@ -12,7 +12,8 @@ export type Lift = {
   snap?: boolean; // only multiples of inc exist (user set the jump)
   kin?: string; // movement group: lifts sharing one are swaps for each other
   base?: string; // custom lift made as a version of this one: shares its figure and group
-  reps?: [min: number, max: number]; // rep range it gets when added or swapped in (default 8–12)
+  reps?: [min: number, max: number]; // rep range it gets when added or swapped in (default 6–8)
+  sets?: number; // sets it gets when added or swapped in (default 3)
 };
 
 export type Slot = { lift: string; sets: number; reps: [min: number, max: number] };
@@ -155,19 +156,17 @@ export const LIFTS: Record<string, Lift> = Object.fromEntries(
   ].map((l) => [l.id, l]),
 );
 
-// Rep range a lift gets when it's added or swapped in: heavy compounds stay
-// low, isolation and small muscles go high. Everything unlisted is 8–12.
+// Rep range a lift gets when it's added or swapped in. The big three are 5×5
+// and only ever move weight; light and isolation work goes 10–12; everything
+// unlisted is 6–8. Tight ranges mean weight goes up every few sessions.
 const RANGES: [[number, number], string][] = [
-  [[3, 6], 'deadlift trap-deadlift'],
-  [[5, 8], 'squat bench'],
-  [[6, 10], 'front-squat smith-squat hack-squat pendulum-squat belt-squat incline-bench close-bench smith-bench ohp smith-ohp row tbar-row pullup chinup pulldown close-pulldown machine-pulldown dip'],
-  [[10, 15], 'leg-press pec-deck cable-fly db-fly straight-arm pullover leg-curl seated-curl leg-ext adductor abductor kickback pull-through back-ext hammer-curl cable-curl preacher pushdown overhead-ext skullcrusher dip-machine shrug machine-shrug cable-crunch ab-machine pushup'],
-  [[12, 20], 'lateral cable-lateral machine-lateral face-pull rear-delt db-rear-delt calf seated-calf press-calf'],
-  [[8, 15], 'leg-raise'],
+  [[5, 5], 'squat bench deadlift'],
+  [[10, 12], 'leg-press goblet-squat pec-deck cable-fly db-fly straight-arm pullover leg-curl seated-curl leg-ext adductor abductor kickback pull-through back-ext curl db-curl hammer-curl cable-curl preacher pushdown overhead-ext skullcrusher dip-machine shrug machine-shrug cable-crunch ab-machine leg-raise pushup lateral cable-lateral machine-lateral face-pull rear-delt db-rear-delt calf seated-calf press-calf'],
 ];
 for (const [reps, ids] of RANGES) for (const id of ids.split(' ')) LIFTS[id].reps = reps;
+for (const id of ['squat', 'bench', 'deadlift']) LIFTS[id].sets = 5;
 
-export const defaultSlot = (lift: string): Slot => ({ lift, sets: 3, reps: [...(LIFTS[lift]?.reps ?? [8, 12])] as [number, number] });
+export const defaultSlot = (lift: string, sets = LIFTS[lift]?.sets ?? 3): Slot => ({ lift, sets, reps: [...(LIFTS[lift]?.reps ?? [6, 8])] as [number, number] });
 
 /** Other lifts that train the same movement, by name. */
 export const related = (id: string): Lift[] => {
@@ -175,7 +174,7 @@ export const related = (id: string): Lift[] => {
   return k ? Object.values(LIFTS).filter((l) => l.kin === k && l.id !== id).sort((a, b) => a.name.localeCompare(b.name)) : [];
 };
 
-const S = (lift: string, sets: number, min: number, max: number): Slot => ({ lift, sets, reps: [min, max] });
+const S = defaultSlot;
 
 export const PROGRAMS: Program[] = [
   {
@@ -186,22 +185,22 @@ export const PROGRAMS: Program[] = [
       {
         id: 'upper-a',
         name: 'Upper A',
-        slots: [S('bench', 4, 5, 8), S('row', 4, 6, 10), S('ohp', 3, 6, 10), S('pulldown', 3, 8, 12), S('cable-fly', 3, 10, 15), S('lateral', 3, 12, 20), S('pushdown', 3, 10, 15), S('hammer-curl', 2, 10, 15)],
+        slots: [S('bench'), S('row', 4), S('ohp'), S('pulldown'), S('cable-fly'), S('lateral'), S('pushdown'), S('hammer-curl', 2)],
       },
       {
         id: 'lower-a',
         name: 'Lower A',
-        slots: [S('squat', 4, 5, 8), S('rdl', 3, 8, 12), S('leg-press', 3, 10, 15), S('leg-curl', 3, 10, 15), S('calf', 4, 10, 15), S('leg-raise', 3, 8, 15)],
+        slots: [S('squat'), S('rdl'), S('leg-press'), S('leg-curl'), S('calf', 4), S('leg-raise')],
       },
       {
         id: 'upper-b',
         name: 'Upper B',
-        slots: [S('incline-db', 3, 8, 12), S('close-pulldown', 3, 6, 10), S('db-press', 3, 8, 12), S('cable-row', 3, 8, 12), S('pec-deck', 3, 10, 15), S('curl', 3, 8, 12), S('overhead-ext', 3, 10, 15), S('face-pull', 2, 12, 20)],
+        slots: [S('incline-db'), S('close-pulldown'), S('db-press'), S('cable-row'), S('pec-deck'), S('curl'), S('overhead-ext'), S('face-pull', 2)],
       },
       {
         id: 'lower-b',
         name: 'Lower B',
-        slots: [S('deadlift', 3, 3, 6), S('split-squat', 3, 8, 12), S('hip-thrust', 3, 8, 12), S('leg-ext', 3, 10, 15), S('seated-curl', 3, 10, 15), S('seated-calf', 3, 12, 20), S('cable-crunch', 3, 10, 15)],
+        slots: [S('deadlift'), S('split-squat'), S('hip-thrust'), S('leg-ext'), S('seated-curl'), S('seated-calf'), S('cable-crunch')],
       },
     ],
   },
@@ -213,17 +212,17 @@ export const PROGRAMS: Program[] = [
       {
         id: 'fb-a',
         name: 'Day A',
-        slots: [S('squat', 3, 5, 8), S('bench', 3, 5, 8), S('row', 3, 6, 10), S('leg-curl', 2, 10, 15), S('lateral', 2, 12, 20), S('cable-crunch', 2, 10, 15)],
+        slots: [S('squat'), S('bench'), S('row'), S('leg-curl', 2), S('lateral', 2), S('cable-crunch', 2)],
       },
       {
         id: 'fb-b',
         name: 'Day B',
-        slots: [S('deadlift', 3, 3, 6), S('ohp', 3, 6, 10), S('pulldown', 3, 6, 10), S('split-squat', 2, 8, 12), S('pec-deck', 2, 10, 15), S('curl', 2, 8, 12)],
+        slots: [S('deadlift'), S('ohp'), S('pulldown'), S('split-squat', 2), S('pec-deck', 2), S('curl', 2)],
       },
       {
         id: 'fb-c',
         name: 'Day C',
-        slots: [S('front-squat', 3, 6, 10), S('incline-db', 3, 8, 12), S('cable-row', 3, 8, 12), S('hip-thrust', 2, 8, 12), S('pushdown', 2, 10, 15), S('calf', 2, 10, 15)],
+        slots: [S('front-squat'), S('incline-db'), S('cable-row'), S('hip-thrust', 2), S('pushdown', 2), S('calf', 2)],
       },
     ],
   },

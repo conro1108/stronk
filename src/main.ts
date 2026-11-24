@@ -139,7 +139,7 @@ function session(a: Active) {
       const inc = fmtW(incFor(l.lift, a.unit));
       return `<section class="lift ${done ? 'done' : ''}">
         <header>${hasForm(l.lift) ? `<button class="thumb" data-act="form" data-id="${l.lift}" aria-label="Form tips">${formSvg(l.lift, 'form small', true)}</button>` : ''}
-          <a href="#/lift/${l.lift}"><h2>${esc(info.name)}</h2></a><span class="range">${l.sets.length} × ${l.reps[0]}–${l.reps[1]}</span></header>
+          <a href="#/lift/${l.lift}"><h2>${esc(info.name)}</h2></a><span class="range">${l.sets.length} × ${l.reps[0] === l.reps[1] ? l.reps[0] : `${l.reps[0]}–${l.reps[1]}`}</span></header>
         ${openForm.has(l.lift) ? formCard(l.lift) : ''}
         <p class="note">${mark(l.target.kind)}${esc(l.target.note)}</p>
         ${l.sets

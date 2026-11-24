@@ -1,17 +1,19 @@
 // What to lift today. Pure: given a slot and the history, propose weight and
-// reps per set. Double progression — beat last time's reps at the same weight
-// until every set hits the top of the range, then add weight and drop to the
-// bottom. Two sessions in a row with a set under the range at one weight
-// resets 10%; doing fewer sets isn't a miss. Progression follows
-// the lift's history in this rep range, so a lift on two days in two ranges
-// climbs separately; with no history in this range, scale from e1RM.
+// reps per set. Double progression in tight ranges — beat last time's reps at
+// the same weight until every set hits the top of the range, then add weight
+// and drop to the bottom (a 5×5 range just adds weight). Two sessions in a row
+// with a set under the range at one weight resets 10%; doing fewer sets isn't
+// a miss. Progression follows the lift's history in this rep range, so a lift
+// on two days in two ranges climbs separately; with no history in this range,
+// scale from e1RM.
 // A lift never done before borrows from a related lift (same `kin`), scaled by the ratio of their starting weights.
 // If the user set a lift's jump, suggestions land on multiples of it, so a
 // fixed-bar rack in 10s never gets told 75.
-// How it felt nudges this, lightly: a lift rated heavy repeats instead of
-// climbing, one rated light climbs two reps. A weak day never sets a lift
-// back (targets come from it or the session before, whichever is stronger),
-// and `adjust` shifts today's targets about a rep for how you feel going in.
+// How it felt pushes weight, not reps: a lift rated light adds weight as soon
+// as every set was in range (two jumps if it tops out and two fit in 10%), one
+// rated heavy repeats instead of climbing. A weak day never sets a lift back
+// (targets come from it or the session before, whichever is stronger), and
+// `adjust` shifts today's targets for how you feel going in.
 
 import { liftInfo, related, type Slot } from './program';
 
@@ -27,6 +29,8 @@ export type Target = {
   reps: number[];
   kind: 'new' | 'up' | 'same' | 'deload' | 'scaled';
   note: string;
+  prev?: number; // last time's working weight, when this adds to it
+  held?: boolean; // earned a jump but felt heavy, so it's repeating
 };
 
 const KG = 2.20462;
@@ -118,10 +122,16 @@ export function target(slot: Slot, history: Session[], unit: Unit, keepWeak = fa
   const W = last.w;
   const felt = same[0].log.feel;
 
-  if (last.reps.length >= n && last.reps.every((r) => r >= max)) {
-    if (felt === 'heavy') return { w: W, reps: flat(max), kind: 'same', note: `Hit ${max}s across but it felt heavy — once more here.` };
-    if (felt === 'light') return { w: W + incFor(slot.lift, unit), reps: flat(Math.min(max, min + 1)), kind: 'up', note: `Hit ${max}s across and it felt light — add weight.` };
-    return { w: W + incFor(slot.lift, unit), reps: flat(min), kind: 'up', note: `Hit ${max}s across last time — add weight.` };
+  const inc = incFor(slot.lift, unit);
+  const up = (by: number, note: string): Target => ({ w: W + by, reps: flat(min), kind: 'up', note, prev: W });
+  const full = last.reps.length >= n;
+  const topped = full && last.reps.every((r) => r >= max);
+  const across = min === max ? `${n}×${max}` : `${max}s across`;
+
+  if (topped) {
+    if (felt === 'heavy') return { w: W, reps: flat(max), kind: 'same', held: true, note: `Hit ${across} but it felt heavy — once more here.` };
+    if (felt === 'light') return up(2 * inc <= W * 0.1 ? 2 * inc : inc, `Hit ${across} and it felt light — add weight.`);
+    return up(inc, `Hit ${across} last time — add weight.`);
   }
 
   const prev = same[1] && work(same[1].log);
@@ -129,25 +139,32 @@ export function target(slot: Slot, history: Session[], unit: Unit, keepWeak = fa
   if (missed(last) && prev && prev.w === W && missed(prev)) {
     return { w: floorTo(W * 0.9, grid(slot.lift, unit)), reps: flat(min), kind: 'deload', note: `Stalled twice at ${fmtW(W)} — back off 10% and build again.` };
   }
+  if (felt === 'light' && full && !missed(last)) return up(inc, `${last.reps.join('·')} felt light — add weight now.`);
 
-  const step = felt === 'heavy' ? 0 : felt === 'light' ? 2 : 1;
+  const step = felt === 'heavy' ? 0 : 1;
   const reps = Array.from({ length: n }, (_, i) => Math.min(max, Math.max(min, (last.reps[i] ?? min - 1) + step)));
   const mixed = same[0].log.sets.some((x) => x.w !== W);
-  const ask = felt === 'heavy' ? 'Felt heavy — match it.' : felt === 'light' ? 'Felt light — beat it by two.' : 'Beat it by a rep.';
+  const ask = min === max ? (felt === 'heavy' ? 'Felt heavy — get every rep.' : `Get all ${n}×${max}.`) : felt === 'heavy' ? 'Felt heavy — match it.' : 'Beat it by a rep.';
   return { w: W, reps, kind: 'same', note: `Last: ${last.reps.join('·')}${mixed ? ` at ${fmtW(W)}` : ''}. ${ask}` };
 }
 
-/** Today's target for how you feel going in: about a rep's worth either way.
- * Weak drops a rep, or 5% when sets are already at the bottom of the range
- * (unless the plates are too coarse for 5%, then reps it is). */
+/** Today's target for how you feel going in.
+ * Weak skips today's jump, else drops a rep, else (sets already at the bottom,
+ * as in 5×5) goes 5% lighter, unless the plates are too coarse for 5%.
+ * Amped adds a rep where the range has room, or takes a jump held off on. */
 export function adjust(t: Target, slot: Slot, unit: Unit, feel: Readiness = 'normal'): Target {
   const [min, max] = slot.reps;
-  if (feel === 'amped' && t.reps.some((r) => r < max)) return { ...t, reps: t.reps.map((r) => Math.min(max, r + 1)), note: `${t.note} Amped: a rep more.` };
+  if (feel === 'amped') {
+    if (t.reps.some((r) => r < max)) return { ...t, reps: t.reps.map((r) => Math.min(max, r + 1)), note: `${t.note} Amped: a rep more.` };
+    if (t.held) return { ...t, w: t.w + incFor(slot.lift, unit), reps: t.reps.map(() => min), kind: 'up', prev: t.w, held: false, note: `${t.note} Amped: take the jump instead.` };
+    return t;
+  }
   if (feel !== 'weak') return t;
+  if (t.kind === 'up' && t.prev) return { ...t, w: t.prev, kind: 'same', note: `${t.note} Weak day: stay at ${fmtW(t.prev)}.` };
   const fewer = { ...t, reps: t.reps.map((r) => Math.max(min, r - 1)), note: `${t.note} Weak day: a rep less.` };
   if (t.reps.every((r) => r > min)) return fewer;
   const w = floorTo(t.w * 0.95, grid(slot.lift, unit));
-  if (w > 0 && w < t.w && w >= t.w * 0.9) return { ...t, w, kind: t.kind === 'up' ? 'same' : t.kind, note: `${t.note} Weak day: 5% lighter.` };
+  if (w > 0 && w < t.w && w >= t.w * 0.9) return { ...t, w, note: `${t.note} Weak day: 5% lighter.` };
   return fewer.reps.some((r, i) => r < t.reps[i]) ? fewer : t;
 }
 

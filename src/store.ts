@@ -12,7 +12,7 @@ export type ActiveLift = { lift: string; reps: [number, number]; target: Target;
 export type Active = { program: string; workout: string; started: number; unit: Unit; lifts: ActiveLift[]; feel?: Readiness };
 
 export type Data = {
-  v: 1;
+  v: 2;
   unit: Unit;
   program: Program;
   customLifts: Lift[];
@@ -26,13 +26,31 @@ const KEY = 'stronk';
 export const copyProgram = (p: Program): Program => JSON.parse(JSON.stringify(p));
 
 function fresh(): Data {
-  return { v: 1, unit: 'lb', program: copyProgram(PROGRAMS[0]), customLifts: [], liftPrefs: {}, history: [], active: null };
+  return { v: 2, unit: 'lb', program: copyProgram(PROGRAMS[0]), customLifts: [], liftPrefs: {}, history: [], active: null };
 }
 
 function adopt(d: Data) {
+  if (d.v < 2) retune(d);
   for (const l of d.customLifts) LIFTS[l.id] = l;
   for (const [id, pref] of Object.entries(d.liftPrefs)) if (LIFTS[id]) LIFTS[id] = { ...LIFTS[id], ...pref };
   return d;
+}
+
+// v2 tightened rep ranges (5×5 big three, 6–8, 10–12): a saved program keeps
+// its lifts and order but takes the catalog's new sets and reps.
+function retune(d: Data) {
+  for (const l of d.customLifts) {
+    const b = l.base && LIFTS[l.base];
+    l.reps = b ? b.reps : undefined;
+    l.sets = b ? b.sets : undefined;
+  }
+  const custom = new Map(d.customLifts.map((l) => [l.id, l]));
+  for (const w of d.program.workouts)
+    for (const s of w.slots) {
+      const l = custom.get(s.lift) ?? LIFTS[s.lift];
+      Object.assign(s, { reps: [...(l?.reps ?? [6, 8])], sets: l?.sets ?? s.sets });
+    }
+  d.v = 2;
 }
 
 export function load(): Data {
