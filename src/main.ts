@@ -621,6 +621,21 @@ app.addEventListener('input', (e) => {
   }
   commit();
 });
+// iOS reads tossing the phone down as Shake to Undo and offers to undo
+// anything typed natively. Set boxes do their own editing (script edits never
+// reach that undo stack); keys we don't handle fall through to the browser.
+app.addEventListener('beforeinput', (e) => {
+  const el = e.target as HTMLInputElement;
+  if (!el.matches('.set input[data-f]') || !e.cancelable) return;
+  let a = el.selectionStart ?? el.value.length;
+  let b = el.selectionEnd ?? a;
+  if (e.inputType === 'deleteContentBackward' && a === b) a = Math.max(0, a - 1);
+  else if (e.inputType === 'deleteContentForward' && a === b) b++;
+  else if (e.inputType !== 'insertText' && !e.inputType.startsWith('deleteContent')) return;
+  e.preventDefault();
+  el.setRangeText(e.inputType === 'insertText' ? (e.data ?? '') : '', a, b, 'end');
+  el.dispatchEvent(new Event('input', { bubbles: true }));
+});
 app.addEventListener('focusin', (e) => {
   const el = e.target as HTMLInputElement;
   if (!el.matches('.set input')) return;
