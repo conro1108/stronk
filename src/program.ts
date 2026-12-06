@@ -157,11 +157,11 @@ export const LIFTS: Record<string, Lift> = Object.fromEntries(
 );
 
 // Rep range a lift gets when it's added or swapped in. The big three are 5×5
-// and only ever move weight; light and isolation work goes 10–12; everything
+// and only ever move weight; light and isolation work goes 8–10; everything
 // unlisted is 6–8. Tight ranges mean weight goes up every few sessions.
 const RANGES: [[number, number], string][] = [
   [[5, 5], 'squat bench deadlift'],
-  [[10, 12], 'leg-press goblet-squat pec-deck cable-fly db-fly straight-arm pullover leg-curl seated-curl leg-ext adductor abductor kickback pull-through back-ext curl db-curl hammer-curl cable-curl preacher pushdown overhead-ext skullcrusher dip-machine shrug machine-shrug cable-crunch ab-machine leg-raise pushup lateral cable-lateral machine-lateral face-pull rear-delt db-rear-delt calf seated-calf press-calf'],
+  [[8, 10], 'leg-press goblet-squat pec-deck cable-fly db-fly straight-arm pullover leg-curl seated-curl leg-ext adductor abductor kickback pull-through back-ext curl db-curl hammer-curl cable-curl preacher pushdown overhead-ext skullcrusher dip-machine shrug machine-shrug cable-crunch ab-machine leg-raise pushup lateral cable-lateral machine-lateral face-pull rear-delt db-rear-delt calf seated-calf press-calf'],
 ];
 for (const [reps, ids] of RANGES) for (const id of ids.split(' ')) LIFTS[id].reps = reps;
 for (const id of ['squat', 'bench', 'deadlift']) LIFTS[id].sets = 5;

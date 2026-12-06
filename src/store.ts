@@ -12,7 +12,7 @@ export type ActiveLift = { lift: string; reps: [number, number]; target: Target;
 export type Active = { program: string; workout: string; started: number; unit: Unit; lifts: ActiveLift[]; feel?: Readiness };
 
 export type Data = {
-  v: 2;
+  v: number;
   unit: Unit;
   program: Program;
   customLifts: Lift[];
@@ -26,11 +26,12 @@ const KEY = 'stronk';
 export const copyProgram = (p: Program): Program => JSON.parse(JSON.stringify(p));
 
 function fresh(): Data {
-  return { v: 2, unit: 'lb', program: copyProgram(PROGRAMS[0]), customLifts: [], liftPrefs: {}, history: [], active: null };
+  return { v: 3, unit: 'lb', program: copyProgram(PROGRAMS[0]), customLifts: [], liftPrefs: {}, history: [], active: null };
 }
 
 function adopt(d: Data) {
   if (d.v < 2) retune(d);
+  if (d.v < 3) lighten(d);
   for (const l of d.customLifts) LIFTS[l.id] = l;
   for (const [id, pref] of Object.entries(d.liftPrefs)) if (LIFTS[id]) LIFTS[id] = { ...LIFTS[id], ...pref };
   return d;
@@ -51,6 +52,14 @@ function retune(d: Data) {
       Object.assign(s, { reps: [...(l?.reps ?? [6, 8])], sets: l?.sets ?? s.sets });
     }
   d.v = 2;
+}
+
+// v3 moved light work from 10–12 to 8–10; other ranges the user set stay put.
+function lighten(d: Data) {
+  const move = (r?: [number, number]) => r?.[0] === 10 && r[1] === 12 && ((r[0] = 8), (r[1] = 10));
+  for (const l of d.customLifts) move(l.reps);
+  for (const w of d.program.workouts) for (const s of w.slots) move(s.reps);
+  d.v = 3;
 }
 
 export function load(): Data {
