@@ -1,4 +1,4 @@
-# CLAUDE.md
+# AGENTS.md
 
 stronk: an offline lifting log PWA that proposes each day's weights and reps
 from your history. TypeScript + Vite, no framework, all data in localStorage
