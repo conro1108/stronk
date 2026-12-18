@@ -9,6 +9,7 @@ export type Lift = {
   inc: number; // lb added when you top the rep range (halved for kg)
   start: number; // first-ever suggestion, lb (0 = bodyweight / added weight)
   rest: number; // seconds
+  pace?: 'sets' | 'single'; // add a rep on every eligible set, or one total
   snap?: boolean; // only multiples of inc exist (user set the jump)
   kin?: string; // movement group: lifts sharing one are swaps for each other
   base?: string; // custom lift made as a version of this one: shares its figure and group
@@ -176,7 +177,37 @@ export const related = (id: string): Lift[] => {
 
 const S = defaultSlot;
 
+const work = (lift: string, sets: number, min: number, max: number): Slot => ({ lift, sets, reps: [min, max] });
+
 export const PROGRAMS: Program[] = [
+  {
+    id: 'alternate',
+    name: 'Every other day',
+    blurb: 'Full body · 40–60 min. Rotate A, B and C with a rest day between visits. Start with a few lighter warm-up sets, then log the working sets.',
+    workouts: [
+      {
+        id: 'alternate-a', name: 'Full Body A',
+        slots: [
+          work('squat', 3, 5, 7), work('bench', 3, 5, 7), work('row', 3, 6, 9),
+          work('seated-curl', 3, 8, 12), work('lateral', 2, 10, 15), work('pushdown', 2, 10, 15),
+        ],
+      },
+      {
+        id: 'alternate-b', name: 'Full Body B',
+        slots: [
+          work('deadlift', 2, 4, 6), work('ohp', 3, 5, 8), work('pulldown', 3, 6, 10),
+          work('leg-press', 3, 8, 12), work('incline-db', 3, 8, 12), work('curl', 2, 10, 15),
+        ],
+      },
+      {
+        id: 'alternate-c', name: 'Full Body C',
+        slots: [
+          work('bench', 3, 5, 7), work('squat', 3, 5, 7), work('cable-row', 3, 8, 12),
+          work('rdl', 3, 6, 9), work('lateral', 2, 10, 15), work('calf', 2, 10, 15),
+        ],
+      },
+    ],
+  },
   {
     id: 'ul4',
     name: 'Upper / Lower',

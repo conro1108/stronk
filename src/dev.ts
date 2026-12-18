@@ -23,7 +23,7 @@ export function seed(d: Data, weeks: number): Session[] {
       date: date.toISOString(),
       unit: d.unit,
       lifts: w.slots.map((s) => {
-        const t = target(s, out, d.unit);
+        const t = target(s, out, d.unit, d.program.id);
         const w0 = t.w || 0;
         return { lift: s.lift, reps: s.reps, sets: t.reps.map((r, k) => ({ w: w0, r: Math.max(1, r + (rand() < 0.03 + k * 0.015 ? -1 : rand() < 0.55 ? 1 : 0)) })) };
       }),

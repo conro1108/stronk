@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-140 -140 280 280">
+  <defs>
+    <linearGradient id="side" x2="0" y2="1">
+      <stop stop-color="#5b84bd"/><stop offset=".13" stop-color="#254472"/>
+      <stop offset=".36" stop-color="#172c4a"/><stop offset=".5" stop-color="#3e6499"/>
+      <stop offset=".72" stop-color="#152642"/><stop offset="1" stop-color="#081021"/>
+    </linearGradient>
+    <linearGradient id="face" x2=".65" y2="1">
+      <stop stop-color="#638cca"/><stop offset=".36" stop-color="#395e96"/>
+      <stop offset=".85" stop-color="#162f59"/><stop offset="1" stop-color="#1a355b"/>
+    </linearGradient>
+    <linearGradient id="edge" x2=".4" y2="1">
+      <stop stop-color="#c6ddff"/><stop offset=".12" stop-color="#8dbaff"/>
+      <stop offset=".5" stop-color="#3b619d"/><stop offset="1" stop-color="#0f2043"/>
+    </linearGradient>
+    <linearGradient id="metal" x2=".8" y2="1">
+      <stop stop-color="#162a42"/><stop offset=".24" stop-color="#b3c7e0"/><stop offset=".43" stop-color="#627c9f"/>
+      <stop offset=".64" stop-color="#1c2d4a"/><stop offset=".83" stop-color="#7e9ec4"/><stop offset="1" stop-color="#273a54"/>
+    </linearGradient>
+    <path id="ring" d="M-65 0a65 65 0 1 1 130 0a65 65 0 1 1-130 0"/>
+    <g id="letters" font-family="Arial,sans-serif" font-size="20" font-weight="900" letter-spacing="4" text-anchor="middle">
+      <text><textPath href="#ring" startOffset="25%">STRONK</textPath></text>
+      <text><textPath href="#ring" startOffset="75%">STRONK</textPath></text>
+      <path d="M-84-2h19v4h-19zM65-2h19v4H65z"/>
+    </g>
+  </defs>
+  <g transform="rotate(29) scale(.78 1)">
+    <path fill="url(#side)" d="M-16-120H18a120 120 0 0 1 0 240h-34Z"/>
+    <circle cx="-16" r="120" fill="url(#face)" stroke="url(#edge)" stroke-width="2"/>
+    <g transform="translate(-16)">
+      <circle r="101" fill="#162f58" stroke="url(#edge)" stroke-width="3"/>
+      <circle cy="4" r="97" fill="url(#face)" stroke="#1b345a" stroke-width="2"/>
+      <circle cy="1" r="50" fill="url(#face)" stroke="url(#edge)" stroke-width="3"/>
+      <use href="#letters" y="2" fill="#102443"/><use href="#letters" fill="url(#edge)"/>
+      <circle r="29" fill="url(#metal)" stroke="#102643" stroke-width="2"/>
+      <circle r="20" fill="#0d1625"/><path d="M0-20a20 20 0 1 0 0 40q-18-20 0-40" fill="url(#side)"/>
+    </g>
+  </g>
+</svg>
