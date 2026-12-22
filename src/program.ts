@@ -183,13 +183,14 @@ export const PROGRAMS: Program[] = [
   {
     id: 'alternate',
     name: 'Every other day',
-    blurb: 'Full body · 40–60 min. Rotate A, B and C with a rest day between visits. Start with a few lighter warm-up sets, then log the working sets.',
+    blurb: 'Full body · 45–70 min. Rotate A, B and C with a rest day between visits. The last two lifts are the ones to skip when time is short. Start with a few lighter warm-up sets, then log the working sets.',
     workouts: [
       {
         id: 'alternate-a', name: 'Full Body A',
         slots: [
           work('squat', 3, 5, 7), work('bench', 3, 5, 7), work('row', 3, 6, 9),
           work('seated-curl', 3, 8, 12), work('lateral', 2, 10, 15), work('pushdown', 2, 10, 15),
+          work('hammer-curl', 2, 10, 15), work('cable-crunch', 2, 10, 15),
         ],
       },
       {
@@ -197,6 +198,7 @@ export const PROGRAMS: Program[] = [
         slots: [
           work('deadlift', 2, 4, 6), work('ohp', 3, 5, 8), work('pulldown', 3, 6, 10),
           work('leg-press', 3, 8, 12), work('incline-db', 3, 8, 12), work('curl', 2, 10, 15),
+          work('face-pull', 2, 10, 15), work('calf', 2, 10, 15),
         ],
       },
       {
@@ -204,6 +206,7 @@ export const PROGRAMS: Program[] = [
         slots: [
           work('bench', 3, 5, 7), work('squat', 3, 5, 7), work('cable-row', 3, 8, 12),
           work('rdl', 3, 6, 9), work('lateral', 2, 10, 15), work('calf', 2, 10, 15),
+          work('overhead-ext', 2, 10, 15), work('cable-crunch', 2, 10, 15),
         ],
       },
     ],

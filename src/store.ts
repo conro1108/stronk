@@ -42,7 +42,7 @@ export function switchPlan(d: Data, next: Program) {
 }
 
 function fresh(): Data {
-  return { v: 3, unit: 'lb', program: copyProgram(PROGRAMS[0]), customLifts: [], liftPrefs: {}, history: [], active: null };
+  return { v: 4, unit: 'lb', program: copyProgram(PROGRAMS[0]), customLifts: [], liftPrefs: {}, history: [], active: null };
 }
 
 const catalog = { ...LIFTS };
@@ -53,6 +53,7 @@ function adopt(d: Data) {
   if (d.v < 2) retune(d);
   if (d.v < 3) lighten(d);
   for (const l of d.customLifts) LIFTS[l.id] = l;
+  if (d.v < 4) extend(d);
   for (const [id, pref] of Object.entries(d.liftPrefs)) if (LIFTS[id]) LIFTS[id] = { ...LIFTS[id], ...pref };
   return d;
 }
@@ -80,6 +81,24 @@ function lighten(d: Data) {
   for (const l of d.customLifts) move(l.reps);
   for (const w of d.program.workouts) for (const s of w.slots) move(s.reps);
   d.v = 3;
+}
+
+// v4 added two short lifts to the end of each every-other-day workout. Edited
+// copies get them too, unless that day already trains the movement.
+function extend(d: Data) {
+  const extra: Record<string, string[]> = {
+    'alternate-a': ['hammer-curl', 'cable-crunch'],
+    'alternate-b': ['face-pull', 'calf'],
+    'alternate-c': ['overhead-ext', 'cable-crunch'],
+  };
+  for (const p of [d.program, ...(d.savedPrograms ?? [])]) {
+    if (p.id !== 'alternate') continue;
+    p.blurb = PROGRAMS.find((t) => t.id === p.id)!.blurb;
+    for (const w of p.workouts)
+      for (const lift of extra[w.id] ?? [])
+        if (!w.slots.some((s) => s.lift === lift || LIFTS[s.lift]?.kin === LIFTS[lift].kin)) w.slots.push({ lift, sets: 2, reps: [10, 15] });
+  }
+  d.v = 4;
 }
 
 export function load(): Data {
@@ -114,7 +133,7 @@ function validate(d: Data) {
   const count = (v: number) => Number.isSafeInteger(v) && v > 0 && v <= 1000;
   const range = (v: number[]) => Array.isArray(v) && count(v[0]) && count(v[1]) && v[0] <= v[1];
   const positive = (v: number) => Number.isFinite(v) && v > 0;
-  check([1, 2, 3].includes(d.v) && unit(d.unit) && id(d.program.id) && text(d.program.name));
+  check([1, 2, 3, 4].includes(d.v) && unit(d.unit) && id(d.program.id) && text(d.program.name));
   check(d.savedPrograms == null || Array.isArray(d.savedPrograms));
   for (const p of [d.program,...(d.savedPrograms ?? [])]) {
     check(id(p.id) && text(p.name) && Array.isArray(p.workouts) && p.workouts.length > 0);

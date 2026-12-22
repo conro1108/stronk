@@ -6,9 +6,11 @@ moving devices or clearing browser data.
 
 ## Training
 
-The default plan rotates through three full-body sessions, each with six
-exercises and 16 working sets. Tap the workout name to pick another day.
-Tap a lift to see its next target, history and settings.
+The default plan rotates through three full-body sessions, each with eight
+exercises and 20 working sets. The last two are the ones to skip when time is
+short: finish without them and only logged sets are saved. Tap the workout
+name to pick another day. Tap a lift to see its next target, history and
+settings.
 
 - Tap any exercise during a workout. Use the arrows beside it to swap just
   for today. A partially completed exercise keeps its logged sets and the
