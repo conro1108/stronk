@@ -289,6 +289,11 @@ function settingsView() {
       ${(['lb', 'kg'] as const).map((u) => `<button class="${D.unit === u ? 'on' : ''}" data-act="unit" data-u="${u}">${u}</button>`).join('')}
     </div>
     ${D.active ? `<p class="muted hint">Your current workout stays in ${D.active.unit}. Unit changes apply to new workouts.</p>` : ''}
+    <h3>Rest beep</h3>
+    <div class="seg">
+      ${[false, true].map((on) => `<button class="${!!D.beep === on ? 'on' : ''}" aria-pressed="${!!D.beep === on}" data-act="beep" data-v="${on ? 'on' : ''}">${on ? 'On' : 'Off'}</button>`).join('')}
+    </div>
+    <p class="muted hint">Off means stronk never touches your phone's audio.</p>
     <h3>Backup</h3>
     <p class="muted hint">${D.history.length} workouts · ${D.customLifts.length} custom exercises</p>
     <p class="muted hint">Everything lives on this device. Export includes saved plans and any workout in progress.</p>
@@ -582,6 +587,7 @@ document.addEventListener('click', e => {
     case 'smove': swap(wk.slots, Number(s), Number(s) + Number(el.dataset.d)); break;
     case 'sdel': wk.slots.splice(Number(s), 1); break;
     case 'unit': D.unit = el.dataset.u as Data['unit']; break;
+    case 'beep': D.beep = !!v; if (v) buzz(); else hush(); break;
     case 'forget':
       if (!confirm('Delete this saved plan? Workout history stays.')) return;
       D.savedPrograms!.splice(Number(s),1);
@@ -801,7 +807,8 @@ setInterval(tick, 250);
 
 // An open context keeps the audio output live (a hiss or hum). When the phone
 // blocks or interrupts the beep it never reports ending, so close on a timer
-// and whenever the app hides, and never open one in the background.
+// and whenever the app hides, and never open one in the background. Off by
+// default (Settings), so the app is silent unless asked.
 let beep: AudioContext | null = null;
 function hush() {
   void beep?.close().catch(() => {});
@@ -811,7 +818,7 @@ document.addEventListener('visibilitychange', () => document.hidden && hush());
 
 function buzz() {
   navigator.vibrate?.([200, 100, 200]);
-  if (document.hidden) return;
+  if (!D.beep || document.hidden) return;
   hush();
   try {
     const ctx = beep = new AudioContext();

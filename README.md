@@ -22,6 +22,7 @@ settings.
 - Tap the exercise name above the controls for the target explanation,
   form cues and setup. Heavy repeats the effort, normal builds reps until
   the range is full, and light can advance the load sooner.
+- The rest timer is silent. Settings has a beep for when it ends.
 - In Program, tap a lift to edit the day's sets and rep range. Weight jumps,
   rest time, rounding and progression pace apply to that lift on all days.
   Switch plan keeps customized routines available under Saved plans.

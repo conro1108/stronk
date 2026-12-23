@@ -24,6 +24,7 @@ export type Data = {
   liftPrefs: Record<string, { inc?: number; rest?: number; snap?: boolean; pace?: Lift['pace'] }>; // per-lift overrides, inc in lb
   history: Session[]; // newest first
   active: Active | null;
+  beep?: boolean; // sound when rest ends; off unless turned on
 };
 
 const KEY = 'stronk';
