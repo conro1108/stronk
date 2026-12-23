@@ -798,18 +798,30 @@ function tick() {
   bar.style.setProperty('--left', String(Math.max(0, left / (rest.seconds * 1000))));
 }
 setInterval(tick, 250);
+
+// An open context keeps the audio output live (a hiss or hum). When the phone
+// blocks or interrupts the beep it never reports ending, so close on a timer
+// and whenever the app hides, and never open one in the background.
+let beep: AudioContext | null = null;
+function hush() {
+  void beep?.close().catch(() => {});
+  beep = null;
+}
+document.addEventListener('visibilitychange', () => document.hidden && hush());
+
 function buzz() {
   navigator.vibrate?.([200, 100, 200]);
+  if (document.hidden) return;
+  hush();
   try {
-    const ctx = new AudioContext();
+    const ctx = beep = new AudioContext();
+    setTimeout(() => ctx === beep && hush(), 800);
     const o = ctx.createOscillator();
     const g = ctx.createGain();
     o.frequency.value = 880;
     g.gain.setValueAtTime(0.2, ctx.currentTime);
     g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.4);
     o.connect(g).connect(ctx.destination);
-    // An open context keeps the audio output live (a faint hiss), so let it go.
-    o.onended = () => ctx.close();
     o.start();
     o.stop(ctx.currentTime + 0.4);
   } catch {}
